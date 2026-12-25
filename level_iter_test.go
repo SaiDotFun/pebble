@@ -718,3 +718,29 @@ func BenchmarkLevelIterPrev(b *testing.B) {
 			})
 	}
 }
+
+func TestLevelIterReadError(t *testing.T) {
+	readErr := fmt.Errorf("read failed")
+	for _, err := range []error{nil, readErr} {
+		var ranges keyspan.FragmentIterator = &keyspan.Iter{}
+		l := levelIter{
+			iter:            newFakeIterator(err),
+			rangeDelIterPtr: &ranges,
+			tableOpts:       IterOptions{LowerBound: []byte("a"), UpperBound: []byte("z")},
+		}
+		check := func(key *InternalKey, bound []byte) {
+			t.Helper()
+			if err == nil {
+				require.NotNil(t, key)
+				require.Equal(t, bound, key.UserKey)
+			} else {
+				require.Nil(t, key)
+			}
+			require.ErrorIs(t, l.Error(), err)
+		}
+		key, _ := l.skipEmptyFileForward()
+		check(key, l.tableOpts.UpperBound)
+		key, _ = l.skipEmptyFileBackward()
+		check(key, l.tableOpts.LowerBound)
+	}
+}
