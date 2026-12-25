@@ -1193,8 +1193,9 @@ func TestReaderChecksumErrors(t *testing.T) {
 							for k, _ := it.First(); k != nil; k, _ = it.Next() {
 								count++
 							}
-							require.ErrorContains(t, it.Error(), "checksum mismatch")
-							require.ErrorContains(t, it.Close(), "checksum mismatch")
+							readErr, closeErr := it.Error(), it.Close()
+							require.ErrorContains(t, readErr, "checksum mismatch")
+							require.ErrorContains(t, closeErr, "checksum mismatch")
 							require.Equal(t, block, count)
 						})
 						require.NoError(t, r.Close())
