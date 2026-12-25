@@ -1135,10 +1135,14 @@ func TestReaderChecksumErrors(t *testing.T) {
 						layout, err = r.Layout()
 						require.NoError(t, err)
 						require.EqualValues(t, len(layout.Data), 3)
+						if twoLevelIndex {
+							// One data block per index block. The second read starts a new index.
+							require.Len(t, layout.Index, len(layout.Data))
+						}
 						require.NoError(t, r.Close())
 					}
 
-					for _, bh := range layout.Data {
+					for block, bh := range layout.Data {
 						// Read the sstable and corrupt the first byte in the target data
 						// block.
 						orig, err := mem.Open("test")
@@ -1178,6 +1182,21 @@ func TestReaderChecksumErrors(t *testing.T) {
 						require.Regexp(t, `checksum mismatch`, iter.Error())
 						require.Regexp(t, `checksum mismatch`, iter.Close())
 
+						t.Run(fmt.Sprintf("compaction/block=%d", block), func(t *testing.T) {
+							var bytesIterated uint64
+							var pool BufferPool
+							pool.Init(5)
+							defer pool.Release()
+							it, err := r.NewCompactionIter(&bytesIterated, TrivialReaderProvider{Reader: r}, &pool)
+							require.NoError(t, err)
+							count := 0
+							for k, _ := it.First(); k != nil; k, _ = it.Next() {
+								count++
+							}
+							require.ErrorContains(t, it.Error(), "checksum mismatch")
+							require.ErrorContains(t, it.Close(), "checksum mismatch")
+							require.Equal(t, block, count)
+						})
 						require.NoError(t, r.Close())
 					}
 				})

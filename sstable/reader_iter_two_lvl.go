@@ -1041,6 +1041,9 @@ func (i *twoLevelCompactionIterator) String() string {
 func (i *twoLevelCompactionIterator) skipForward(
 	key *InternalKey, val base.LazyValue,
 ) (*InternalKey, base.LazyValue) {
+	if i.err != nil {
+		return nil, base.LazyValue{}
+	}
 	if key == nil {
 		for {
 			if key, _ := i.topLevelIndex.Next(); key == nil {
@@ -1064,7 +1067,7 @@ func (i *twoLevelCompactionIterator) skipForward(
 				}
 			}
 			// result == loadBlockOK
-			if key, val = i.singleLevelIterator.First(); key != nil {
+			if key, val = i.singleLevelIterator.First(); key != nil || i.err != nil {
 				break
 			}
 		}

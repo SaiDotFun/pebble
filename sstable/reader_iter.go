@@ -247,6 +247,9 @@ func (i *compactionIterator) Prev() (*InternalKey, base.LazyValue) {
 func (i *compactionIterator) skipForward(
 	key *InternalKey, val base.LazyValue,
 ) (*InternalKey, base.LazyValue) {
+	if i.err != nil {
+		return nil, base.LazyValue{}
+	}
 	if key == nil {
 		for {
 			if key, _ := i.index.Next(); key == nil {
