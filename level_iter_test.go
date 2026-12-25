@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -720,7 +721,7 @@ func BenchmarkLevelIterPrev(b *testing.B) {
 }
 
 func TestLevelIterReadError(t *testing.T) {
-	readErr := fmt.Errorf("read failed")
+	readErr := io.ErrUnexpectedEOF
 	for _, err := range []error{nil, readErr} {
 		var ranges keyspan.FragmentIterator = &keyspan.Iter{}
 		l := levelIter{
